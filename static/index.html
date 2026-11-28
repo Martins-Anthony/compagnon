@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compagnon — coach d'apprentissage quotidien</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">🌱 Compagnon</div>
+  <div class="streak" id="streak">🔥 0</div>
+</header>
+<main>
+  <aside id="side">
+    <section class="panel">
+      <h2>Aujourd'hui</h2>
+      <pre id="plan"></pre>
+    </section>
+    <section class="panel">
+      <h2>Progrès</h2>
+      <div id="stats"></div>
+    </section>
+    <section class="actions">
+      <button data-cmd="révise">🔁 Réviser (<span id="due">0</span>)</button>
+      <button data-cmd="plan">📋 Plan du jour</button>
+      <button data-cmd="idée">✨ Idée du jour</button>
+      <button data-cmd="stats">📊 Stats</button>
+      <button id="btnCard">🃏 Nouvelle carte</button>
+      <button id="btnProfile">⚙️ Profil &amp; réglages</button>
+      <a href="/api/export" download><button type="button">💾 Exporter mes données</button></a>
+    </section>
+  </aside>
+  <section id="chat">
+    <div id="messages"></div>
+    <div id="grades" class="hidden">
+      <span>Ta carte :</span>
+      <button data-grade="difficile">😅 Difficile</button>
+      <button data-grade="bien">🙂 Bien</button>
+      <button data-grade="facile">😎 Facile</button>
+    </div>
+    <form id="f">
+      <input id="in" placeholder="Écris à ton compagnon…" autocomplete="off">
+      <button type="submit">➤</button>
+    </form>
+  </section>
+</main>
+<dialog id="dlg">
+  <form id="profileForm" class="hidden" method="dialog">
+    <h3>👤 Profil &amp; réglages</h3>
+    <label>Objectif d'apprentissage
+      <input id="goal" placeholder="ex : apprendre le piano">
+    </label>
+    <label>Niveau
+      <input id="level" placeholder="débutant, intermédiaire…">
+    </label>
+    <label>Minutes par jour
+      <input id="minutes" type="number" min="5" max="600" value="15">
+    </label>
+    <details>
+      <summary>🤖 Moteur du chat (optionnel)</summary>
+      <label>Clé API (laissée vide = mode 100 % local)
+        <input id="apikey" type="password" placeholder="">
+      </label>
+      <label>URL du fournisseur (compatible OpenAI)
+        <input id="provider" placeholder="https://api.openai.com/v1">
+      </label>
+      <label>Modèle
+        <input id="model" placeholder="gpt-4o-mini">
+      </label>
+      <p class="hint">La clé reste sur ta machine (fichier local, jamais affichée ni exportée). Tape CLEAR dans le champ pour la supprimer.</p>
+    </details>
+    <div class="row">
+      <button type="submit" class="primary">Enregistrer</button>
+      <button type="button" id="dlgClose">Annuler</button>
+    </div>
+  </form>
+  <form id="cardForm" class="hidden" method="dialog">
+    <h3>🃏 Nouvelle flashcard</h3>
+    <label>Question
+      <input id="cq" placeholder="ex : Quelles sont les 7 notes de la gamme de do ?">
+    </label>
+    <label>Réponse
+      <input id="ca" placeholder="ex : do ré mi fa sol la si">
+    </label>
+    <div class="row">
+      <button type="submit" class="primary">Ajouter</button>
+      <button type="button" id="dlgClose2">Annuler</button>
+    </div>
+  </form>
+</dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>
