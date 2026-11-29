@@ -59,6 +59,15 @@ Sans clé, l'app fonctionne en mode hors-ligne (plan, cartes, suivi) mais ne peu
 ni générer de leçons détaillées ni corriger tes réponses. Tape `CLEAR` dans le champ
 clé pour la supprimer.
 
+### Dépannage : « modèle distant indisponible »
+
+- Clique sur **🔌 Tester la connexion au modèle** dans ⚙️ : il affiche la vraie
+  raison (ex : `HTTP 401` = clé invalide ou incomplète, `HTTP 404` = mauvaise URL
+  de fournisseur, `connexion impossible` = réseau).
+- Vérifie que l'URL est bien `https://api.mistral.ai/v1` et le modèle
+  `mistral-small-latest` (les anciennes données v1 sont migrées automatiquement).
+- La clé doit être copiée **en entier** depuis console.mistral.ai (affichée une seule fois).
+
 ## Données et vie privée
 
 - Tout est stocké dans `data/store.json`, sur ta machine uniquement (permissions 0600).

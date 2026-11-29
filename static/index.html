@@ -71,6 +71,8 @@
         <input id="model" placeholder="mistral-small-latest">
       </label>
       <p class="hint">La clé reste sur ta machine (fichier local, jamais affichée ni exportée). Tape CLEAR dans le champ pour la supprimer.</p>
+      <p><button type="button" id="btnTestKey">🔌 Tester la connexion au modèle</button> <span id="keyTest" class="hint"></span></p>
+      <p class="hint">Si le test échoue : enregistre d'abord, vérifie que la clé est copiée en entier (elle n'est affichée qu'une seule fois sur console.mistral.ai), et que l'URL est bien https://api.mistral.ai/v1.</p>
     </details>
     <div class="row">
       <button type="submit" class="primary">Enregistrer</button>

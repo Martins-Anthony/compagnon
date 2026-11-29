@@ -117,6 +117,20 @@ $("#cardForm").addEventListener("submit", async (e) => {
   render();
 });
 
+$("#btnTestKey").addEventListener("click", async () => {
+  $("#keyTest").textContent = "test en cours…";
+  await api("/api/profile", {
+    goal: $("#goal").value,
+    level: $("#level").value,
+    minutes: $("#minutes").value,
+    model: $("#model").value,
+    provider_url: $("#provider").value,
+    api_key: $("#apikey").value,
+  });
+  const r = await api("/api/test-key");
+  $("#keyTest").textContent = r.ok ? "✅ connexion OK" : "❌ " + r.detail;
+});
+
 $("#dlgClose").addEventListener("click", () => $("#dlg").close());
 $("#dlgClose2").addEventListener("click", () => $("#dlg").close());
 

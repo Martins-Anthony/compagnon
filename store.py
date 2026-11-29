@@ -45,6 +45,10 @@ def load():
                 d[k].update(v)
             else:
                 d[k] = v
+        prof = d["profile"]
+        if prof.get("provider_url") == "https://api.openai.com/v1" and prof.get("model") == "gpt-4o-mini":
+            prof["provider_url"] = "https://api.mistral.ai/v1"
+            prof["model"] = "mistral-small-latest"
         return d
 
 
