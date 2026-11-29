@@ -1,6 +1,7 @@
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 from datetime import date, timedelta
 
@@ -243,13 +244,22 @@ def offline_lesson(state, n):
     return content
 
 
+def _llm_error_hint(e):
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    if isinstance(e, urllib.error.URLError):
+        return "connexion au fournisseur impossible (réseau ?)"
+    return type(e).__name__
+
+
 def next_lesson(state):
     n = len(state.get("lessons", [])) + 1
     if state["profile"].get("api_key"):
         try:
             return llm_lesson(state, n)
-        except Exception:
-            pass
+        except Exception as e:
+            return (offline_lesson(state, n)
+                    + f"\n\n(⚠️ modèle distant indisponible : {_llm_error_hint(e)} — vérifie clé, URL et modèle dans ⚙️)")
     return offline_lesson(state, n)
 
 
@@ -455,10 +465,22 @@ def llm_grade(state, card, answer):
     return word.strip().strip(".").lower(), (fb.strip() or "Réponse notée.")
 
 
+def test_llm(state):
+    p = state["profile"]
+    if not p.get("api_key"):
+        return False, "aucune clé enregistrée — colle ta clé puis Enregistrer"
+    try:
+        out = _llm_chat(p, "Réponds uniquement par OK.", [{"role": "user", "content": "test de connexion"}])
+        return True, (out or "OK").strip()[:80]
+    except Exception as e:
+        return False, _llm_error_hint(e)
+
+
 def reply(state, text):
     if state["profile"].get("api_key"):
         try:
             return llm_reply(state, text)
-        except Exception:
-            return handle(state, text) + "\n\n(⚠️ le modèle distant n'a pas répondu, mode hors-ligne utilisé)"
+        except Exception as e:
+            return (handle(state, text)
+                    + f"\n\n(⚠️ modèle distant indisponible : {_llm_error_hint(e)} — vérifie clé, URL et modèle dans ⚙️ ; mode hors-ligne utilisé)")
     return handle(state, text)

@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 import store
-from coach import add_card, add_message, grade_current, next_lesson, plan_text, reply, stats, today_str
+from coach import add_card, add_message, grade_current, next_lesson, plan_text, reply, stats, test_llm, today_str
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(BASE, "static")
@@ -153,6 +153,10 @@ class Handler(BaseHTTPRequestHandler):
                 add_message(state, "assistant", "🎯 Nouvel objectif noté ! Voici ta première leçon :\n\n" + out)
             store.save(state)
             return self._json({"ok": True, "state": public_state(state)})
+        if path == "/api/test-key":
+            state = store.load()
+            ok, msg = test_llm(state)
+            return self._json({"ok": ok, "detail": msg})
         if path == "/api/card":
             q = str(body.get("q", "")).strip()
             a = str(body.get("a", "")).strip()
