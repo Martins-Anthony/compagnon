@@ -16,10 +16,11 @@ def _default():
             "minutes": 15,
             "created_at": None,
             "api_key": None,
-            "model": "gpt-4o-mini",
-            "provider_url": "https://api.openai.com/v1",
+            "model": "mistral-small-latest",
+            "provider_url": "https://api.mistral.ai/v1",
         },
         "cards": [],
+        "lessons": [],
         "messages": [],
         "days": {},
         "meta": {

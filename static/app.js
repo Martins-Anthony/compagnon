@@ -22,6 +22,10 @@ function render() {
     `<div>🃏 Cartes : <b>${state.stats.cards}</b> (${state.stats.due} dues aujourd'hui)</div>` +
     `<div>⏱️ ${state.stats.minutes} min d'apprentissage au total</div>` +
     `<div>💬 ${state.stats.messages} messages échangés</div>`;
+  const ls = state.lessons || [];
+  $("#lessons").innerHTML = ls.length
+    ? `<div style="margin-top:8px;color:var(--muted);font-size:12.5px">📖 Dernière leçon : <b>${esc(ls[ls.length - 1].title)}</b></div>`
+    : "";
   $("#due").textContent = state.stats.due;
   const box = $("#messages");
   box.innerHTML = state.messages

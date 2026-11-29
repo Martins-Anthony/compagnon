@@ -14,12 +14,15 @@ GRADES = {
 
 HELP = (
     "🧰 Commandes disponibles :\n"
+    "• « leçon » — ta leçon du jour, générée pour ton objectif\n"
+    "• « explique <sujet> » — je t'explique n'importe quel sujet\n"
     "• « plan » — ton programme du jour\n"
-    "• « révise » — révise tes cartes dues (note ensuite : facile / bien / difficile)\n"
+    "• « révise » — révise tes cartes dues (je note tes réponses si clé API branchée)\n"
     "• « carte: question => réponse » — crée une flashcard\n"
     "• « idée » — un défi créatif du jour\n"
     "• « j'ai travaillé 30 min » — compte tes minutes\n"
     "• « stats » — tes progrès\n"
+    "• « leçons » — la liste de tes leçons\n"
     "• « résumé » — résumé de ta session\n"
     "• « profil » — voir ton profil\n"
     "• « reset » — tout recommencer"
@@ -119,10 +122,11 @@ def plan_text(state):
     minutes = p.get("minutes", 15)
     rev = min(len(due) * 2, minutes)
     new = max(minutes - rev, 5)
+    n_lessons = len(state.get("lessons", []))
     return "\n".join([
         f"📅 Plan du jour — « {p.get('goal')} » ({minutes} min)",
-        f"1. 🔁 Révision : {len(due)} carte(s) dues ({rev} min) → dis « révise »",
-        f"2. 🧠 Nouveau : 1 concept sur « {p.get('goal')} » ({new} min)",
+        f"1. 📖 Leçon {n_lessons + 1} ({new} min) → dis « leçon »",
+        f"2. 🔁 Révision : {len(due)} carte(s) dues ({rev} min) → dis « révise »",
         f"3. ✨ Défi créatif : {challenge_for(state)}",
         "Puis dis-moi « j'ai travaillé X min » pour valider ta session ✅",
     ])
@@ -130,10 +134,12 @@ def plan_text(state):
 
 def stats_text(state):
     s = stats(state)
+    n = len(state.get("lessons", []))
     return (
         "📊 Tes progrès :\n"
         f"🔥 Série en cours : {s['streak']} jour(s)\n"
         f"📅 Jours actifs : {s['active_days']}\n"
+        f"📖 Leçons suivies : {n}\n"
         f"🃏 Cartes : {s['cards']} au total, {s['due']} à réviser aujourd'hui\n"
         f"⏱️ Temps d'apprentissage : {s['minutes']} min\n"
         f"💬 Messages échangés : {s['messages']}"
@@ -142,13 +148,13 @@ def stats_text(state):
 
 def profile_text(state):
     p = state["profile"]
-    moteur = "API distante (clé configurée)" if p.get("api_key") else "local hors-ligne"
+    moteur = "API distante (clé configurée)" if p.get("api_key") else "local hors-ligne (limité)"
     return (
         "👤 Profil :\n"
         f"🎯 Objectif : {p.get('goal') or '—'}\n"
         f"📈 Niveau : {p.get('level') or '—'}\n"
         f"⏱️ {p.get('minutes', 15)} min/jour\n"
-        f"🤖 Moteur du chat : {moteur} (modifiable dans ⚙️)"
+        f"🤖 Moteur du chat : {moteur} (modifiable dans ⚙️ — clé Mistral acceptée)"
     )
 
 
@@ -176,7 +182,7 @@ def start_review(state):
     return (
         f"🔁 Révision du jour : {len(due)} carte(s)\n\n"
         f"❓ 1/{len(due)} — {due[0]['q']}\n\n"
-        "Réponds à voix haute ou dans ta tête, puis note : « facile », « bien » ou « difficile »."
+        "Réponds librement : je corrige ta réponse (clé API branchée) ou note-toi « facile », « bien » ou « difficile »."
     )
 
 
@@ -220,6 +226,41 @@ def _parse_int(t, default):
     return int(m.group(0)) if m else default
 
 
+def offline_lesson(state, n):
+    goal = state["profile"].get("goal") or "ton objectif"
+    content = (
+        f"📖 Leçon {n} — « {goal} »\n\n"
+        f"Objectif : progresser concrètement sur « {goal} ».\n"
+        f"• Lis 10 min de documentation fiable sur {goal} et note 3 points clés.\n"
+        f"• Exercice : explique à voix haute un concept de {goal} en 2 minutes.\n"
+        f"• Crée 1 flashcard : « carte: question => réponse ».\n\n"
+        "💡 Pour des leçons entièrement rédigées pour toi (explications, exercices, cartes auto), "
+        "branche une clé API Mistral dans ⚙️ Profil & réglages."
+    )
+    state.setdefault("lessons", []).append(
+        {"n": n, "title": f"Leçon {n} — {goal}", "content": content, "ts": time.time()}
+    )
+    return content
+
+
+def next_lesson(state):
+    n = len(state.get("lessons", [])) + 1
+    if state["profile"].get("api_key"):
+        try:
+            return llm_lesson(state, n)
+        except Exception:
+            pass
+    return offline_lesson(state, n)
+
+
+def list_lessons(state):
+    ls = state.get("lessons", [])
+    if not ls:
+        return "Aucune leçon pour l'instant — dis « leçon » pour commencer."
+    return ("📚 Tes leçons :\n" + "\n".join(f"• {l['n']}. {l['title']}" for l in ls)
+            + "\n\nDis « leçon » pour la suivante.")
+
+
 def _onboard(state, t):
     p = state["profile"]
     step = state["meta"].get("onboarding_step", 0)
@@ -236,7 +277,7 @@ def _onboard(state, t):
     state["meta"]["onboarding_step"] = 3
     return (
         "C'est parti ! 🚀 Voici ton plan du jour :\n\n" + plan_text(state)
-        + "\n\nCrée ta première carte : « carte: question => réponse »"
+        + "\n\n" + next_lesson(state)
     )
 
 
@@ -273,14 +314,36 @@ def handle(state, text):
         if GRADES.get(low):
             return grade_current(state, low)
         card = _current_card(state)
+        if p.get("api_key") and card:
+            try:
+                word, fb = llm_grade(state, card, t)
+                if word in GRADES:
+                    g = grade_current(state, word)
+                    return f"🤖 {fb}\n\n{g}"
+            except Exception:
+                pass
         q = card["q"] if card else "?"
-        return f"❓ {q}\n\nRéponds, puis note ta carte : « facile », « bien » ou « difficile »."
+        return f"❓ {q}\n\nRéponds librement, puis note ta carte : « facile », « bien » ou « difficile »."
 
     if meta.get("onboarding_step", 0) < 3:
         return _onboard(state, t)
 
     if low.startswith("carte:") or "=>" in t:
         return _make_card(state, t)
+    if low in ("leçon", "lecon", "lesson"):
+        return next_lesson(state)
+    if low in ("leçons", "lecons", "mes leçons", "mes lecons"):
+        return list_lessons(state)
+    if low.startswith("explique"):
+        topic = re.sub(r"(?i)^explique(-moi)?\s*", "", t).strip() or p.get("goal") or "ce sujet"
+        if p.get("api_key"):
+            try:
+                return llm_explain(state, topic)
+            except Exception:
+                pass
+        return (f"🤔 « {topic} » — en mode hors-ligne je ne peux pas l'expliquer en détail. "
+                "Branche une clé API dans ⚙️, ou lis une source fiable et reviens m'en parler : "
+                "je t'aiderai à la comprendre et à la retenir.")
     if low in ("révise", "réviser", "révision", "review", "cartes dues"):
         return start_review(state)
     if low in ("plan", "aujourd'hui", "aujourdhui", "programme", "du jour"):
@@ -305,31 +368,91 @@ def handle(state, text):
     return _coach_reply(state, t)
 
 
-def llm_reply(state, text):
-    p = state["profile"]
-    base = (p.get("provider_url") or "https://api.openai.com/v1").rstrip("/")
-    sys = (
-        "Tu es Compagnon, un coach d'apprentissage quotidien bienveillant et concis. Tu réponds en français. "
-        f"Objectif de l'utilisateur : {p.get('goal')}. Niveau : {p.get('level')}. "
-        f"Cartes à réviser aujourd'hui : {len(due_cards(state))}. "
-        "Quand c'est pertinent, invite l'utilisateur à créer des flashcards au format : carte: question => réponse, "
-        "et à réviser avec la commande « révise »."
-    )
-    history = [{"role": m["role"], "content": m["text"]} for m in state["messages"][-21:]]
-    if history and history[-1]["role"] == "user" and history[-1]["content"] == text:
-        history = history[:-1]
+def _llm_chat(p, sys, msgs):
+    base = (p.get("provider_url") or "https://api.mistral.ai/v1").rstrip("/")
     body = json.dumps({
-        "model": p.get("model") or "gpt-4o-mini",
-        "messages": [{"role": "system", "content": sys}] + history + [{"role": "user", "content": text}],
+        "model": p.get("model") or "mistral-small-latest",
+        "messages": [{"role": "system", "content": sys}] + msgs,
         "temperature": 0.7,
     }).encode("utf-8")
     req = urllib.request.Request(base + "/chat/completions", data=body, headers={
         "Content-Type": "application/json",
         "Authorization": "Bearer " + (p.get("api_key") or ""),
     })
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=45) as r:
         data = json.loads(r.read().decode("utf-8"))
     return data["choices"][0]["message"]["content"]
+
+
+def llm_reply(state, text):
+    p = state["profile"]
+    sys = (
+        "Tu es Compagnon, un tuteur d'apprentissage quotidien bienveillant, expert et concis. Tu réponds en français. "
+        f"Objectif de l'élève : {p.get('goal')}. Niveau : {p.get('level')}. "
+        f"Cartes à réviser aujourd'hui : {len(due_cards(state))}. Leçons déjà suivies : {len(state.get('lessons', []))}. "
+        "Aide l'élève à apprendre concrètement : explique, propose des exercices, et quand c'est pertinent invite-le "
+        "à créer des flashcards au format : carte: question => réponse, à réviser avec « révise », "
+        "ou à suivre sa leçon du jour avec « leçon »."
+    )
+    history = [{"role": m["role"], "content": m["text"]} for m in state["messages"][-21:]]
+    if history and history[-1]["role"] == "user" and history[-1]["content"] == text:
+        history = history[:-1]
+    return _llm_chat(p, sys, history + [{"role": "user", "content": text}])
+
+
+def llm_lesson(state, n):
+    p = state["profile"]
+    prev = [l.get("title", "") for l in state.get("lessons", [])]
+    sys = (
+        "Tu es Compagnon, un tuteur expert, pédagogue et concis, qui répond en français. "
+        f"Objectif de l'élève : {p.get('goal')}. Niveau : {p.get('level')}. "
+        f"Leçons déjà suivies : {', '.join(prev) if prev else 'aucune'}. "
+        f"Génère la leçon {n} sur cet objectif, structurée ainsi : "
+        "un titre sur la première ligne (commençant par « 📖 »), puis 3 points clés expliqués simplement "
+        "avec un exemple concret chacun, puis 1 exercice pratique de 10 minutes, "
+        "puis exactement 3 flashcards, chacune sur sa propre ligne, au format exact : carte: question => réponse"
+    )
+    content = _llm_chat(p, sys, [{"role": "user", "content": f"Génère la leçon {n} maintenant."}])
+    cards = 0
+    for line in content.splitlines():
+        line = line.strip().lstrip("-•* ").strip()
+        if line.lower().startswith("carte:"):
+            line = line[6:]
+        if "=>" in line:
+            parts = re.split(r"\s*(?:=>|->|::)\s*", line, maxsplit=1)
+            if len(parts) == 2 and parts[0].strip() and parts[1].strip():
+                add_card(state, parts[0].strip(), parts[1].strip())
+                cards += 1
+    title = next((l.strip() for l in content.splitlines() if l.strip()), f"Leçon {n}")
+    state.setdefault("lessons", []).append(
+        {"n": n, "title": title[:120], "content": content, "ts": time.time()}
+    )
+    if cards:
+        content += f"\n\n🃏 {cards} carte(s) ajoutée(s) automatiquement — dis « révise » pour les réviser."
+    return content
+
+
+def llm_explain(state, topic):
+    p = state["profile"]
+    sys = (
+        "Tu es Compagnon, un tuteur expert pédagogue et concis, en français. "
+        f"Contexte : l'élève apprend « {p.get('goal')} » (niveau : {p.get('level')}). "
+        f"Explique clairement « {topic} » : définition simple, un exemple concret, le piège courant à éviter, "
+        "et termine par une question de vérification à laquelle l'élève peut répondre."
+    )
+    return _llm_chat(p, sys, [{"role": "user", "content": f"Explique-moi : {topic}"}])
+
+
+def llm_grade(state, card, answer):
+    p = state["profile"]
+    sys = (
+        "Tu es un tuteur qui corrige la réponse d'un élève à une flashcard, en français. "
+        f"Question : {card['q']} | Réponse attendue : {card['a']} | Réponse de l'élève : {answer}. "
+        "Réponds UNIQUEMENT sous la forme : <facile|bien|difficile> | <feedback d'une phrase>"
+    )
+    out = _llm_chat(p, sys, [{"role": "user", "content": "Note cette réponse."}])
+    word, _, fb = out.partition("|")
+    return word.strip().strip(".").lower(), (fb.strip() or "Réponse notée.")
 
 
 def reply(state, text):
