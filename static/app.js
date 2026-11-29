@@ -128,7 +128,9 @@ $("#btnTestKey").addEventListener("click", async () => {
     api_key: $("#apikey").value,
   });
   const r = await api("/api/test-key");
-  $("#keyTest").textContent = r.ok ? "✅ connexion OK" : "❌ " + r.detail;
+  $("#keyTest").textContent = r.ok
+    ? "✅ connexion OK"
+    : "❌ " + (r.detail || r.error || "réponse inattendue du serveur — redémarre l'app (Ctrl+C puis python app.py)");
 });
 
 $("#dlgClose").addEventListener("click", () => $("#dlg").close());
