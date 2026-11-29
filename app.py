@@ -1,11 +1,12 @@
 import json
 import os
 import sys
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 import store
-from coach import add_card, add_message, grade_current, plan_text, reply, stats, today_str
+from coach import add_card, add_message, grade_current, next_lesson, plan_text, reply, stats, today_str
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(BASE, "static")
@@ -44,6 +45,7 @@ def public_state(state):
         "awaiting": state["meta"].get("awaiting"),
         "awaiting_card": awaiting_q,
         "review_left": len(state["meta"].get("review_queue") or []),
+        "lessons": [{"n": l.get("n"), "title": l.get("title")} for l in state.get("lessons", [])],
         "today": today_str(),
     }
 
@@ -131,6 +133,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/profile":
             state = store.load()
             p = state["profile"]
+            old_goal = p.get("goal", "")
             for k in ("goal", "level", "model", "provider_url"):
                 if k in body and body[k] is not None:
                     p[k] = str(body[k]).strip()
@@ -145,6 +148,9 @@ class Handler(BaseHTTPRequestHandler):
                     p["api_key"] = None
                 elif v:
                     p["api_key"] = str(v).strip()
+            if p.get("goal") and p.get("goal") != old_goal and state["meta"].get("onboarding_step", 0) >= 3:
+                out = next_lesson(state)
+                add_message(state, "assistant", "🎯 Nouvel objectif noté ! Voici ta première leçon :\n\n" + out)
             store.save(state)
             return self._json({"ok": True, "state": public_state(state)})
         if path == "/api/card":
@@ -176,6 +182,7 @@ def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"Compagnon tourne sur http://127.0.0.1:{port} (Ctrl+C pour arrêter)", flush=True)
+    webbrowser.open(f"http://127.0.0.1:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

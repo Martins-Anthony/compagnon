@@ -20,8 +20,10 @@
     <section class="panel">
       <h2>Progrès</h2>
       <div id="stats"></div>
+      <div id="lessons"></div>
     </section>
     <section class="actions">
+      <button data-cmd="leçon">📖 Leçon du jour</button>
       <button data-cmd="révise">🔁 Réviser (<span id="due">0</span>)</button>
       <button data-cmd="plan">📋 Plan du jour</button>
       <button data-cmd="idée">✨ Idée du jour</button>
@@ -62,11 +64,11 @@
       <label>Clé API (laissée vide = mode 100 % local)
         <input id="apikey" type="password" placeholder="">
       </label>
-      <label>URL du fournisseur (compatible OpenAI)
-        <input id="provider" placeholder="https://api.openai.com/v1">
+      <label>URL du fournisseur (compatible OpenAI, Mistral par défaut)
+        <input id="provider" placeholder="https://api.mistral.ai/v1">
       </label>
       <label>Modèle
-        <input id="model" placeholder="gpt-4o-mini">
+        <input id="model" placeholder="mistral-small-latest">
       </label>
       <p class="hint">La clé reste sur ta machine (fichier local, jamais affichée ni exportée). Tape CLEAR dans le champ pour la supprimer.</p>
     </details>
